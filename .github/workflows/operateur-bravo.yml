@@ -34,8 +34,7 @@ jobs:
       - name: Enregistrer la réunion
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          CRAIG_FOLDER_ID: ${{ secrets.CRAIG_FOLDER_ID }}
+          DRIVE_UPLOAD_URL: ${{ secrets.DRIVE_UPLOAD_URL }}
           SCHEDULE: ${{ github.event.schedule }}
           TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
         run: node recorder.js
