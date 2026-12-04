@@ -1,0 +1,6 @@
+node_modules/
+*.pcm
+*.ogg
+.env
+*.json.key
+service-account*.json
