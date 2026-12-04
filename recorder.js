@@ -17,8 +17,6 @@ import {
   joinVoiceChannel, entersState, VoiceConnectionStatus, EndBehaviorType,
 } from "@discordjs/voice";
 import prism from "prism-media";
-import { drive as driveApi } from "@googleapis/drive";
-import { GoogleAuth } from "google-auth-library";
 
 const env = (k, d = "") => (process.env[k] ?? d).trim();
 const TEST = env("TEST_MODE") === "true";
@@ -115,32 +113,37 @@ function record(connection, guild, recStart) {
 }
 
 // ---------- Drive ----------
+// Les fichiers passent par un petit script Google (Apps Script) qui tourne sous le compte
+// propriétaire du Drive : ils lui appartiennent et restent privés. URL + clé = secret GitHub.
+async function put(folder, name, mime, buffer) {
+  const res = await fetch(env("DRIVE_UPLOAD_URL"), {
+    method: "POST", headers: { "Content-Type": "text/plain" }, redirect: "follow",
+    body: JSON.stringify({ folder, name, mime, data: buffer.toString("base64") }),
+  });
+  const text = await res.text();
+  let r; try { r = JSON.parse(text); } catch { throw new Error(`réponse inattendue du relais Drive (HTTP ${res.status})`); }
+  if (!r.ok) throw new Error(`relais Drive : ${r.error}`);
+}
+
 async function upload(recStart) {
-  const raw = env("GOOGLE_SERVICE_ACCOUNT_JSON").replace(/^\ufeff/, "");
-  const json = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
-  const auth = new GoogleAuth({ credentials: JSON.parse(json), scopes: ["https://www.googleapis.com/auth/drive"] });
-  const drive = driveApi({ version: "v3", auth });
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date(recStart));
-  const folder = await drive.files.create({
-    requestBody: { name: `craig-${day}-bravo`, mimeType: "application/vnd.google-apps.folder", parents: [env("CRAIG_FOLDER_ID")] },
-    fields: "id", supportsAllDrives: true,
-  });
-  const put = (name, mimeType, body) => drive.files.create({
-    requestBody: { name, parents: [folder.data.id] }, media: { mimeType, body }, fields: "id", supportsAllDrives: true,
-  });
-  await put("info.txt", "text/plain", `Start time: ${new Date(recStart).toISOString()}\nRecorded by: ${NAME}\n`);
+  const folder = `craig-${day}-bravo`;
   for (const t of tracks.values()) {
+    if (t.sent) continue;
     const safe = t.name.replace(/[\\/:*?"<>|]/g, "").trim() || "inconnu";
-    await put(`${t.order}-${safe}.ogg`, "audio/ogg", fs.createReadStream(t.ogg));
+    await put(folder, `${t.order}-${safe}.ogg`, "audio/ogg", fs.readFileSync(t.ogg));
+    t.sent = true;
   }
-  log(`Drive : dossier créé, ${tracks.size} piste(s) envoyée(s).`);
+  // info.txt en dernier : pkp-reunions ne traite qu'un dossier complet
+  await put(folder, "info.txt", "text/plain", Buffer.from(`Start time: ${new Date(recStart).toISOString()}\nRecorded by: ${NAME}\n`));
+  log(`Drive : ${tracks.size} piste(s) envoyée(s).`);
 }
 
 function encode() {
   for (const t of tracks.values()) {
     fs.closeSync(t.fd);
     t.ogg = t.file.replace(/\.pcm$/, ".ogg");
-    execFileSync("ffmpeg", ["-v", "error", "-f", "s16le", "-ar", String(RATE), "-ac", "1", "-i", t.file, "-c:a", "libopus", "-b:a", "24k", t.ogg]);
+    execFileSync("ffmpeg", ["-v", "error", "-f", "s16le", "-ar", String(RATE), "-ac", "1", "-i", t.file, "-c:a", "libopus", "-b:a", "16k", t.ogg]);
     fs.rmSync(t.file);
   }
 }
