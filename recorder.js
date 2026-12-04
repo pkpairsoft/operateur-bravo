@@ -57,9 +57,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const humansIn = ch => ch.members.filter(m => !m.user.bot);
 
 // « 🔐 Réunion / Débriefing » -> "reuniondebriefing" : on ignore emojis, accents, espaces et casse
-const simplify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+// NFKD transforme aussi les lettres « stylisées » (𝗥é𝘂𝗻𝗶𝗼𝗻) en lettres normales
+const simplify = s => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 async function findVoiceChannel() {
+  const id = env("VOICE_CHANNEL_ID");
+  if (id) {
+    const ch = await client.channels.fetch(id).catch(e => { log("Salon par ID inaccessible :", e.code ?? e.message); return null; });
+    if (ch?.isVoiceBased()) return ch;
+  }
   const want = simplify(VOICE_NAME);
   for (const g of client.guilds.cache.values()) {
     const chans = await g.channels.fetch();
