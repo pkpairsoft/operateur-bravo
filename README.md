@@ -1,0 +1,39 @@
+# PKP Réunions 2.0 — Opérateur Bravo
+
+Bot Discord qui enregistre la réunion hebdomadaire de l'association d'airsoft PKP, sans intervention humaine, et la dépose sur le Google Drive de l'asso.
+
+**Le code est public, les enregistrements restent privés.** L'audio n'existe que sur la machine GitHub le temps de la réunion (effacée à la fin), puis il est envoyé directement dans un dossier Drive privé. Rien n'est publié sur GitHub et les journaux ne contiennent ni pseudo ni contenu.
+
+## Déroulé
+
+1. Chaque **mardi à 21h00** (heure de Paris), GitHub lance le bot.
+2. Il attend qu'au moins **3 personnes** soient dans le vocal **réunion/débrief** (abandon à 23h00 si personne).
+3. Il rejoint le vocal, passe en pseudo `🔴 Opérateur Bravo [REC]` et annonce **« Enregistrement de la réunion en cours »** dans le salon.
+4. Il enregistre **une piste par personne**.
+5. Il s'arrête quand le vocal est **vide depuis 2 minutes**, ou au plus tard à **0h30**.
+6. Il dépose `craig-AAAA-MM-JJ-bravo/` (format Craig : `info.txt` + `1-Pseudo.ogg`, …) dans le dossier Drive. Le compte rendu Notion est ensuite fait par le traitement habituel du mercredi matin.
+
+## Réglages (Settings → Secrets and variables → Actions → Secrets)
+
+| Secret | Contenu |
+|---|---|
+| `DISCORD_BOT_TOKEN` | Jeton du bot (portail développeur Discord → Bot → Reset Token) |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Fichier JSON complet du compte de service Google (accès en écriture au dossier) |
+| `CRAIG_FOLDER_ID` | ID du dossier Drive des enregistrements |
+
+## Bot Discord
+
+- Intents : aucun intent privilégié nécessaire.
+- Permissions : Voir les salons, Se connecter, Envoyer des messages, Changer le pseudo.
+
+## Tester
+
+Onglet **Actions** → **Opérateur Bravo** → **Run workflow** (mode test coché) : une seule personne suffit, enregistrement de 10 min maximum.
+
+## Consentement
+
+Le bot annonce toujours l'enregistrement (message + pseudo `[REC]`). Toute personne présente dans le vocal est donc prévenue.
+
+## Licence
+
+MIT
