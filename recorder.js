@@ -56,10 +56,15 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBit
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const humansIn = ch => ch.members.filter(m => !m.user.bot);
 
+// « 🔐 Réunion / Débriefing » -> "reuniondebriefing" : on ignore emojis, accents, espaces et casse
+const simplify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
 async function findVoiceChannel() {
+  const want = simplify(VOICE_NAME);
   for (const g of client.guilds.cache.values()) {
     const chans = await g.channels.fetch();
-    const ch = chans.find(c => c && c.type === ChannelType.GuildVoice && c.name.toLowerCase() === VOICE_NAME.toLowerCase());
+    const voices = chans.filter(c => c && c.type === ChannelType.GuildVoice);
+    const ch = voices.find(c => simplify(c.name) === want) ?? voices.find(c => simplify(c.name).startsWith(want));
     if (ch) return ch;
   }
   return null;
