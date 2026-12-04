@@ -1,0 +1,46 @@
+name: Opérateur Bravo
+
+on:
+  schedule:
+    # Mardi 21h00 heure de Paris (hiver / été) : le bot attend que la réunion commence.
+    - cron: "0 20 * * 2"
+    - cron: "0 19 * * 2"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Mode test (1 personne suffit, 10 min max)"
+        type: boolean
+        default: true
+
+concurrency: operateur-bravo
+
+permissions:
+  contents: read
+  actions: write   # pour garder la planification active (voir dernière étape)
+
+jobs:
+  enregistrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Installer ffmpeg et les dépendances
+        run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+          npm install --omit=dev --no-audit --no-fund --loglevel=error
+      - name: Enregistrer la réunion
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          CRAIG_FOLDER_ID: ${{ secrets.CRAIG_FOLDER_ID }}
+          SCHEDULE: ${{ github.event.schedule }}
+          TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+        run: node recorder.js
+      - name: Garder la planification active
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/operateur-bravo.yml/enable" || true
