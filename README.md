@@ -18,8 +18,11 @@ Bot Discord qui enregistre la réunion hebdomadaire de l'association d'airsoft P
 | Secret | Contenu |
 |---|---|
 | `DISCORD_BOT_TOKEN` | Jeton du bot (portail développeur Discord → Bot → Reset Token) |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | Fichier JSON complet du compte de service Google (accès en écriture au dossier) |
-| `CRAIG_FOLDER_ID` | ID du dossier Drive des enregistrements |
+| `DRIVE_UPLOAD_URL` | URL du relais Drive (Apps Script déployé en application Web, avec `?key=…`) |
+
+## Relais Drive
+
+`drive-relais.gs` est à coller dans un projet [Apps Script](https://script.google.com) appartenant au propriétaire du Drive (remplacer `KEY` et `PARENT_ID`), puis à déployer en **Application Web** (exécuter en tant que : moi, accès : tout le monde). Les fichiers appartiennent ainsi au propriétaire du Drive et restent privés.
 
 ## Bot Discord
 
