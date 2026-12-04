@@ -35,6 +35,7 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DRIVE_UPLOAD_URL: ${{ secrets.DRIVE_UPLOAD_URL }}
+          VOICE_CHANNEL_ID: "985958913746808862"   # 🔐 Réunion / Débriefing
           SCHEDULE: ${{ github.event.schedule }}
           TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
         run: node recorder.js
