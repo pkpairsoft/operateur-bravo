@@ -11,6 +11,10 @@ on:
         description: "Mode test (1 personne suffit, 10 min max)"
         type: boolean
         default: true
+      immediat:
+        description: "Rejoindre tout de suite, sans attendre 3 personnes (commande /rejoindre)"
+        type: boolean
+        default: false
 
 concurrency: operateur-bravo
 
@@ -38,6 +42,8 @@ jobs:
           VOICE_CHANNEL_ID: "985958913746808862"   # 🔐 Réunion / Débriefing
           SCHEDULE: ${{ github.event.schedule }}
           TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+          IMMEDIATE: ${{ github.event_name == 'workflow_dispatch' && inputs.immediat }}
+          RELAY_URL: "https://operateur-bravo.toto160901.workers.dev"
         run: node recorder.js
       - name: Garder la planification active
         if: always()
