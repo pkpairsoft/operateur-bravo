@@ -1,5 +1,5 @@
 // Relais Discord → GitHub pour Opérateur Bravo (hébergé gratuitement sur Cloudflare Workers).
-//  - /rejoindre : lance le workflow « Opérateur Bravo » en démarrage immédiat (sans attendre 3 personnes)
+//  - /rejoindre : lance le workflow « Opérateur Bravo » en démarrage immédiat (sans attendre 3 personnes), dans le vocal où la commande est tapée
 //  - /arreter ou bouton « Arrêter l'enregistrement » : demande l'arrêt ; le bot interroge GET /etat toutes les 10 s
 // Aucun enregistrement ni contenu de réunion ne passe ici.
 // Variables Cloudflare : DISCORD_PUBLIC_KEY, GITHUB_REPO, WORKFLOW (texte) ; GITHUB_TOKEN (secret) ;
@@ -57,6 +57,8 @@ export default {
       return reponse("⏹️ Arrêt demandé : l'enregistrement se termine dans quelques secondes, puis il est envoyé sur le Drive.");
     }
 
+    // Salon vocal = salon où la commande est tapée (chat du vocal) ; sinon le salon par défaut du workflow
+    const salon = it.channel && (it.channel.type === 2 || it.channel.type === 13) ? String(it.channel_id) : "";
     const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${env.WORKFLOW}/dispatches`, {
       method: "POST",
       headers: {
@@ -65,7 +67,7 @@ export default {
         "User-Agent": "operateur-bravo-relais",
         "X-GitHub-Api-Version": "2022-11-28",
       },
-      body: JSON.stringify({ ref: "main", inputs: { test: "false", immediat: "true" } }),
+      body: JSON.stringify({ ref: "main", inputs: { test: "false", immediat: "true", salon } }),
     });
     return r.status === 204
       ? reponse("🔴 Opérateur Bravo est lancé : il rejoint le vocal dans environ 3 minutes, même s'il n'y a qu'une personne. Pour l'arrêter : bouton ou /arreter.")
