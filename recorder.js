@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { Client, GatewayIntentBits, ChannelType } from "discord.js";
+import { Client, GatewayIntentBits, ChannelType, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import {
   joinVoiceChannel, entersState, VoiceConnectionStatus, EndBehaviorType,
 } from "@discordjs/voice";
@@ -20,8 +20,10 @@ import prism from "prism-media";
 
 const env = (k, d = "") => (process.env[k] ?? d).trim();
 const TEST = env("TEST_MODE") === "true";
+const IMMEDIATE = env("IMMEDIATE") === "true"; // commande /rejoindre : on rejoint tout de suite, sans attendre
+const RELAY_URL = env("RELAY_URL"); // relais Cloudflare : GET /etat dit si un arrêt a été demandé (/arreter ou bouton)
 const VOICE_NAME = env("VOICE_CHANNEL_NAME", "réunion/débrief");
-const MIN_PEOPLE = Number(env("MIN_PEOPLE", TEST ? "1" : "3"));
+const MIN_PEOPLE = Number(env("MIN_PEOPLE", IMMEDIATE ? "0" : TEST ? "1" : "3"));
 const EMPTY_GRACE_MS = 2 * 60_000;            // vocal vide pendant 2 min -> fin
 const RATE = 16_000;                           // mono 16 kHz : suffisant pour la voix et Whisper
 const BYTES_PER_MS = (RATE * 2) / 1000;
@@ -42,7 +44,7 @@ function parisOffsetHours() {
 const started = Date.now();
 // Limites : en vrai -> attente jusqu'à 23h00, arrêt forcé à 0h30 (heure de Paris). En test -> 15 / 10 min.
 const tooLateToStart = () => TEST ? Date.now() - started > 15 * 60_000 : (() => { const m = parisMinutes(); return m >= 23 * 60 || m < 12 * 60; })();
-const hardStopReached = (recStart) => TEST ? Date.now() - recStart > 10 * 60_000 : (() => { const m = parisMinutes(); return m >= 30 && m < 12 * 60; })();
+const hardStopReached = (recStart) => IMMEDIATE ? Date.now() - recStart > 3 * 3600_000 : TEST ? Date.now() - recStart > 10 * 60_000 : (() => { const m = parisMinutes(); return m >= 30 && m < 12 * 60; })();
 
 // ---------- créneau planifié (été / hiver) ----------
 const SCHEDULES = { "0 20 * * 2": 1, "0 19 * * 2": 2 };   // mardi 21h00 Paris (hiver / été)
@@ -76,7 +78,15 @@ async function findVoiceChannel() {
   return null;
 }
 
-async function say(ch, text) { try { await ch.send(text); } catch (e) { log("message impossible :", e.code ?? e.message); } }
+async function stopAsked() {
+  if (!RELAY_URL) return false;
+  try {
+    const r = await fetch(`${RELAY_URL}/etat`, { signal: AbortSignal.timeout(8000) });
+    return Number((await r.json()).stop || 0) > started;
+  } catch { return false; }
+}
+
+async function say(ch, text, extra = {}) { try { await ch.send({ content: text, ...extra }); } catch (e) { log("message impossible :", e.code ?? e.message); } }
 async function setNick(guild, nick) { try { await guild.members.me.setNickname(nick); } catch { /* droit manquant : pas grave */ } }
 
 // ---------- enregistrement ----------
@@ -179,7 +189,7 @@ async function main() {
   await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
   const recStart = Date.now();
   await setNick(ch.guild, `🔴 ${NAME} [REC]`);
-  await say(ch, `🔴 **Enregistrement de la réunion en cours** (${NAME}). Il s'arrêtera tout seul quand le vocal sera vide.`);
+  await say(ch, `🔴 **Enregistrement de la réunion en cours** (${NAME}). Il s'arrêtera tout seul quand le vocal sera vide, ou avec le bouton ci-dessous.`, RELAY_URL ? { components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("arreter_bravo").setLabel("Arrêter l'enregistrement").setEmoji("⏹️").setStyle(ButtonStyle.Danger))] } : {});
   record(connection, ch.guild, recStart);
   log("Enregistrement démarré.");
 
@@ -194,6 +204,7 @@ async function main() {
     await sleep(10_000);
     if (connection.state.status === VoiceConnectionStatus.Destroyed) break;
     if (hardStopReached(recStart)) { log("Heure limite atteinte."); break; }
+if (await stopAsked()) { log("Arrêt demandé à distance."); break; }
     const n = humansIn(ch).size;
     if (n === 0) { emptySince ??= Date.now(); if (Date.now() - emptySince > EMPTY_GRACE_MS) { log("Vocal vide."); break; } }
     else emptySince = null;
