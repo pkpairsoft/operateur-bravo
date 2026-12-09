@@ -11,7 +11,7 @@ Bot Discord qui enregistre la réunion hebdomadaire de l'association d'airsoft P
 3. Il rejoint le vocal, passe en pseudo `🔴 Opérateur Bravo [REC]` et annonce **« Enregistrement de la réunion en cours »** dans le salon.
 4. Il enregistre **une piste par personne**.
 5. Il s'arrête quand le vocal est **vide depuis 2 minutes**, ou au plus tard à **0h30**.
-6. Il dépose `craig-AAAA-MM-JJ-bravo/` (format Craig : `info.txt` + `1-Pseudo.ogg`, …) dans le dossier Drive. Le compte rendu Notion est ensuite fait par le traitement habituel du mercredi matin.
+6. Il dépose `reunion-AAAA-MM-JJ/` (`info.txt` + `1-Pseudo.ogg`, …) dans le dossier Drive. Le compte rendu Notion est ensuite fait par le traitement habituel du mercredi matin.
 
 ## Réglages (Settings → Secrets and variables → Actions → Secrets)
 
@@ -32,6 +32,10 @@ Bot Discord qui enregistre la réunion hebdomadaire de l'association d'airsoft P
 ## Tester
 
 Onglet **Actions** → **Opérateur Bravo** → **Run workflow** (mode test coché) : une seule personne suffit, enregistrement de 10 min maximum.
+
+## Commande /rejoindre
+
+Dans le salon texte du vocal, la commande `/rejoindre` lance le workflow Opérateur Bravo (équivalent de « Run workflow », mode test décoché). Elle passe par un petit relais gratuit Cloudflare (`discord-relay/worker.js`) qui ne voit aucun enregistrement. La commande est déclarée dans Discord par le workflow « Enregistrer les commandes Discord ».
 
 ## Consentement
 
