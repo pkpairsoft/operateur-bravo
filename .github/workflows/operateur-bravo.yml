@@ -43,7 +43,7 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
           TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
           IMMEDIATE: ${{ github.event_name == 'workflow_dispatch' && inputs.immediat }}
-          RELAY_URL: "https://operateur-bravo.toto160901.workers.dev"
+          RELAY_URL: "https://operateur-bravo.peacekeeperairsoftteam.workers.dev"
         run: node recorder.js
       - name: Garder la planification active
         if: always()
