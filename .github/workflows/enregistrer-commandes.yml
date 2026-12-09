@@ -1,0 +1,32 @@
+name: Enregistrer les commandes Discord
+# À lancer à la main (Actions → Run workflow) : déclare /rejoindre dans le serveur Discord du bot.
+# Affiche aussi l'ID et la clé publique de l'application (publics) à coller dans le relais Cloudflare.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  commandes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enregistrer /rejoindre
+        env:
+          TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request
+          B = "https://discord.com/api/v10"
+          def call(m, p, b=None):
+              r = urllib.request.Request(B + p, method=m, data=json.dumps(b).encode() if b is not None else None,
+                  headers={"Authorization": "Bot " + os.environ["TOKEN"], "Content-Type": "application/json",
+                           "User-Agent": "DiscordBot (operateur-bravo, 1.0)"})
+              return json.load(urllib.request.urlopen(r))
+          app = call("GET", "/oauth2/applications/@me")
+          print("ID_APPLICATION =", app["id"])
+          print("CLE_PUBLIQUE   =", app["verify_key"])
+          cmds = [{"name": "rejoindre", "type": 1,
+                   "description": "Fait rejoindre Opérateur Bravo pour enregistrer la réunion"}]
+          n = 0
+          for g in call("GET", "/users/@me/guilds"):
+              call("PUT", f"/applications/{app['id']}/guilds/{g['id']}/commands", cmds); n += 1
+          print("commande /rejoindre enregistrée sur", n, "serveur(s)")
+          PY
