@@ -24,9 +24,11 @@ jobs:
           print("ID_APPLICATION =", app["id"])
           print("CLE_PUBLIQUE   =", app["verify_key"])
           cmds = [{"name": "rejoindre", "type": 1,
-                   "description": "Fait rejoindre Opérateur Bravo pour enregistrer la réunion"}]
+                   "description": "Fait rejoindre Opérateur Bravo tout de suite pour enregistrer la réunion"},
+                  {"name": "arreter", "type": 1,
+                   "description": "Arrête l'enregistrement en cours d'Opérateur Bravo"}]
           n = 0
           for g in call("GET", "/users/@me/guilds"):
               call("PUT", f"/applications/{app['id']}/guilds/{g['id']}/commands", cmds); n += 1
-          print("commande /rejoindre enregistrée sur", n, "serveur(s)")
+          print("commandes enregistrées sur", n, "serveur(s)")
           PY
