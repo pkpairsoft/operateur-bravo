@@ -15,6 +15,10 @@ on:
         description: "Rejoindre tout de suite, sans attendre 3 personnes (commande /rejoindre)"
         type: boolean
         default: false
+      salon:
+        description: "Salon vocal a rejoindre (renseigne automatiquement par la commande /rejoindre)"
+        type: string
+        default: ""
 
 concurrency: operateur-bravo
 
@@ -39,7 +43,7 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DRIVE_UPLOAD_URL: ${{ secrets.DRIVE_UPLOAD_URL }}
-          VOICE_CHANNEL_ID: "985958913746808862"   # 🔐 Réunion / Débriefing
+          VOICE_CHANNEL_ID: ${{ inputs.salon || '985958913746808862' }}   # 🔐 Réunion / Débriefing
           SCHEDULE: ${{ github.event.schedule }}
           TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
           IMMEDIATE: ${{ github.event_name == 'workflow_dispatch' && inputs.immediat }}
