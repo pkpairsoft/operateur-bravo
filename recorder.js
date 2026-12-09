@@ -4,9 +4,9 @@
 // la machine GitHub (effacée à la fin) puis envoyé directement dans le dossier Drive.
 // Aucun fichier n'est publié sur GitHub et les journaux ne contiennent ni pseudo ni contenu.
 //
-// Format déposé = celui de Craig, pour que pkp-reunions fasse le compte rendu sans changement :
-//   <dossier Drive>/craig-AAAA-MM-JJ-bravo/info.txt          ("Start time: …")
-//   <dossier Drive>/craig-AAAA-MM-JJ-bravo/1-Pseudo.ogg       (une piste par personne, alignée sur le début)
+// Format déposé = celui attendu, pour que pkp-reunions fasse le compte rendu sans changement :
+//   <dossier Drive>/reunion-AAAA-MM-JJ/info.txt          ("Start time: …")
+//   <dossier Drive>/reunion-AAAA-MM-JJ/1-Pseudo.ogg       (une piste par personne, alignée sur le début)
 
 import fs from "node:fs";
 import path from "node:path";
@@ -138,7 +138,7 @@ async function put(folder, name, mime, buffer) {
 
 async function upload(recStart) {
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date(recStart));
-  const folder = `craig-${day}-bravo`;
+  const folder = `reunion-${day}`;
   for (const t of tracks.values()) {
     if (t.sent) continue;
     const safe = t.name.replace(/[\\/:*?"<>|]/g, "").trim() || "inconnu";
